@@ -15,7 +15,7 @@ import { getOS } from '@/utils/genericHelper'
 const os = getOS()
 const isMac = os === 'macos'
 const isDesktop = isMac || os === 'windows' || os === 'linux'
-const keyboardShortcut = isMac ? '[ ⌘ + F ]' : '[ Ctrl + F ]'
+const keyboardShortcut = isMac ? '⌘ F' : 'Ctrl F'
 
 const ViewHeader = ({
     children,
@@ -32,7 +32,7 @@ const ViewHeader = ({
 }) => {
     const theme = useTheme()
     const searchInputRef = useRef()
-    useSearchShortcut(searchInputRef)
+    useSearchShortcut(searchInputRef, Boolean(search))
 
     return (
         <Box sx={{ flexGrow: 1, py: 1.25, width: '100%' }}>
@@ -41,17 +41,19 @@ const ViewHeader = ({
                 sx={{
                     p: 0,
                     display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 2,
                     justifyContent: 'space-between',
                     width: '100%'
                 }}
             >
-                <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, maxWidth: '100%' }}>
                     {isBackButton && (
                         <StyledFab sx={{ mr: 3 }} size='small' color='secondary' aria-label='back' title='Back' onClick={onBack}>
                             <IconArrowLeft />
                         </StyledFab>
                     )}
-                    <Box sx={{ display: 'flex', alignItems: 'start', flexDirection: 'column' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'start', flexDirection: 'column', minWidth: 0 }}>
                         <Typography
                             sx={{
                                 fontSize: '1.8rem',
@@ -62,7 +64,8 @@ const ViewHeader = ({
                                 textOverflow: 'ellipsis',
                                 overflow: 'hidden',
                                 flex: 1,
-                                maxWidth: 'calc(100vh - 100px)'
+                                maxWidth: '100%',
+                                overflowWrap: 'anywhere'
                             }}
                             variant='h1'
                         >
@@ -80,7 +83,8 @@ const ViewHeader = ({
                                     textOverflow: 'ellipsis',
                                     overflow: 'hidden',
                                     flex: 1,
-                                    maxWidth: 'calc(100vh - 100px)'
+                                    maxWidth: '100%',
+                                    overflowWrap: 'anywhere'
                                 }}
                             >
                                 {description}
@@ -88,20 +92,31 @@ const ViewHeader = ({
                         )}
                     </Box>
                     {isEditButton && (
-                        <IconButton sx={{ ml: 3 }} color='secondary' title='Edit' onClick={onEdit}>
+                        <IconButton sx={{ ml: 3 }} color='secondary' title='Edit' aria-label='Edit' onClick={onEdit}>
                             <IconEdit />
                         </IconButton>
                     )}
                 </Box>
-                <Box sx={{ height: 40, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        maxWidth: '100%',
+                        width: { xs: '100%', sm: 'auto' },
+                        ml: 'auto',
+                        gap: 1
+                    }}
+                >
                     {search && (
                         <OutlinedInput
                             inputRef={searchInputRef}
                             size='small'
                             sx={{
-                                width: '325px',
-                                height: '100%',
-                                display: { xs: 'none', sm: 'flex' },
+                                width: { xs: '100%', sm: 325 },
+                                maxWidth: '100%',
+                                minHeight: { xs: 44, sm: 40 },
+                                '& input': { minWidth: 0, fontSize: { xs: '1rem', sm: 'inherit' } },
                                 borderRadius: 2,
 
                                 '& .MuiOutlinedInput-notchedOutline': {
@@ -109,7 +124,28 @@ const ViewHeader = ({
                                 }
                             }}
                             variant='outlined'
-                            placeholder={`${searchPlaceholder} ${isDesktop ? keyboardShortcut : ''}`}
+                            placeholder={searchPlaceholder}
+                            inputProps={{
+                                'aria-label': searchPlaceholder,
+                                'aria-keyshortcuts': isMac ? 'Meta+f' : 'Control+f'
+                            }}
+                            endAdornment={
+                                isDesktop && (
+                                    <Box
+                                        component='kbd'
+                                        aria-hidden
+                                        sx={{
+                                            display: { xs: 'none', sm: 'inline' },
+                                            color: 'text.secondary',
+                                            whiteSpace: 'nowrap',
+                                            fontSize: '0.75rem',
+                                            ml: 1
+                                        }}
+                                    >
+                                        {keyboardShortcut}
+                                    </Box>
+                                )
+                            }
                             onChange={onSearchChange}
                             startAdornment={
                                 <Box

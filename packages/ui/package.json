@@ -80,8 +80,14 @@
         "dev": "vite",
         "start": "vite",
         "build": "vite build",
+        "test:ui": "react-scripts test --watchAll=false --runInBand",
         "clean": "rimraf build",
         "nuke": "rimraf build node_modules .turbo"
+    },
+    "jest": {
+        "moduleNameMapper": {
+            "^@/(.*)$": "<rootDir>/src/$1"
+        }
     },
     "babel": {
         "presets": [
