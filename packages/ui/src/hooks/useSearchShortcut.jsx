@@ -3,33 +3,46 @@ import { getOS } from '@/utils/genericHelper'
 
 const isMac = getOS() === 'macos'
 
-const useSearchShortcut = (inputRef) => {
+const useSearchShortcut = (inputRef, enabled = true) => {
     useEffect(() => {
-        const component = inputRef.current
+        const input = inputRef.current
+        if (!enabled || !input) return
 
-        if (!component) return // Check if inputRef.current is defined
-
+        let previousFocus
         const handleKeyDown = (event) => {
-            if ((isMac && event.metaKey && event.key === 'f') || (!isMac && event.ctrlKey && event.key === 'f')) {
+            if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey || event.repeat) return
+            if (event.key.toLowerCase() !== 'f' || !(isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) return
+            // Keep native find in editors, over dialogs and in an already focused search.
+            if (event.target?.closest?.('input, textarea, select, [role="textbox"]') || event.target?.isContentEditable) return
+            if (document.querySelector('dialog[open], [aria-modal="true"]') || input.closest('[inert], [hidden], [aria-hidden="true"]'))
+                return
+            const origin = document.activeElement
+            input.focus()
+            if (document.activeElement === input) {
                 event.preventDefault()
-                component.focus()
+                previousFocus = origin
             }
         }
 
-        const handleInputEscape = (event) => {
-            if (event.key === 'Escape') component.blur()
+        const handleEscape = (event) => {
+            // A populated search field uses its native Escape-to-clear behavior.
+            if (event.key !== 'Escape' || input.value || event.defaultPrevented || event.isComposing) return
+            if (previousFocus?.isConnected && previousFocus !== document.body) previousFocus.focus()
+            else input.blur()
+        }
+        const forgetOrigin = () => {
+            previousFocus = null
         }
 
-        component.addEventListener('keydown', handleInputEscape)
+        input.addEventListener('keydown', handleEscape)
+        input.addEventListener('blur', forgetOrigin)
         document.addEventListener('keydown', handleKeyDown)
-
         return () => {
-            if (component) {
-                component.removeEventListener('keydown', handleInputEscape)
-            }
+            input.removeEventListener('keydown', handleEscape)
+            input.removeEventListener('blur', forgetOrigin)
             document.removeEventListener('keydown', handleKeyDown)
         }
-    }, [inputRef]) // Add inputRef to the dependency array to ensure the effect is re-applied if inputRef changes
+    }, [inputRef, enabled])
 }
 
 export default useSearchShortcut
